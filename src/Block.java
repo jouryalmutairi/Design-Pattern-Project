@@ -81,16 +81,8 @@ public class Block extends Rectangle {
 
 				shootingEnemy = false;
 				target = null;
-
-				Screen.killed++;
-				Screen.hasWon();
 			}
 		}
-	}
-
-	public void getMoney(int mobID) {
-
-		Screen.coinage += Value.deathReward[mobID];
 	}
 
 	public void fight(Graphics g) {

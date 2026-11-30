@@ -22,12 +22,19 @@ public int walkSpeed;
 // The room (map) the enemy walks on, given by GameFacade
 protected Room room;
 
+// Observer Pattern - the subject that is told when the enemy dies or escapes
+protected GameStats gameStats;
+
 public Enemy(int walkSpeed) {
     this.walkSpeed = walkSpeed;
 }
 
 public void setRoom(Room room) {
     this.room = room;
+}
+
+public void setGameStats(GameStats gameStats) {
+    this.gameStats = gameStats;
 }
 
 public boolean isDead() {
@@ -40,8 +47,10 @@ public void loseHealth(int amo) {
 }
 
 public void checkDeath() {
-    if (health <= 0) {
+    if (health <= 0 && inGame) {
         deleteMob();
+        // Observer Pattern - notify the subject once per kill
+        gameStats.enemyKilled(Value.deathReward[mobID]);
     }
 }
 
@@ -50,13 +59,13 @@ public void deleteMob() {
     inGame = false;
     direction = right;
     mobWalk = 0;
-
-    room.block[0][0].getMoney(mobID);
-
 }
 
-public void looseHealth() {
-    Screen.health -= 1;
+// The enemy reached the black hole
+public void escape() {
+    deleteMob();
+    // Observer Pattern - notify the subject that the player lost health
+    gameStats.enemyEscaped();
 }
 
 public void spawnMob(int mobID) {
@@ -154,8 +163,7 @@ public void physic() {
             }
 
             if (room.block[yC][xC].airID == Value.airblackHole) {
-                deleteMob();
-                looseHealth();
+                escape();
             }
 
             hasUpward = false;
