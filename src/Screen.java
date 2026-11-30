@@ -31,25 +31,14 @@ public class Screen extends JPanel implements Runnable {
     public static boolean isDebug = false;
     public static boolean isWin = false;
 
-    public static Point mse = new Point();
-
-    public static Room room;
-    public static Save save;
-    public static Store store;
-
-    // All enemy types are now stored in one array
-    public static Enemy[] enemies = new Enemy[100];
-
-    // Facade Pattern
+    // Facade Pattern - the only access point to the game subsystem
     private GameFacade gameFacade = new GameFacade();
-
-    public int spawnTime = 1600;
-    public int spawnFrame = 0;
 
     public Screen(Frame frame) {
 
-        frame.addMouseListener(new KeyHandel());
-        frame.addMouseMotionListener(new KeyHandel());
+        KeyHandel keyHandel = new KeyHandel(gameFacade);
+        frame.addMouseListener(keyHandel);
+        frame.addMouseMotionListener(keyHandel);
 
         thread.start();
     }
@@ -68,7 +57,6 @@ public class Screen extends JPanel implements Runnable {
 
         // Facade Pattern - Initialize game components and level
         gameFacade.setupGame(level);
-        spawnTime = gameFacade.getSpawnTime();
 
         // Load ground tiles
         for (int i = 0; i < tileset_ground.length; i++) {
@@ -157,18 +145,8 @@ public class Screen extends JPanel implements Runnable {
                 getHeight()
         );
 
-        room.draw(g);
-
-        // One loop for all enemy types
-        for (int i = 0; i < enemies.length; i++) {
-
-            if (enemies[i].inGame) {
-
-                enemies[i].draw(g);
-            }
-        }
-
-        store.draw(g);
+        // Facade Pattern - draw the map, enemies and store
+        gameFacade.drawGame(g);
 
         // Game over
         if (health < 1) {
@@ -229,7 +207,7 @@ public class Screen extends JPanel implements Runnable {
                     )
             );
 
-            if (level > maxlevel) {
+            if (level >= maxlevel) {
 
                 g.drawString(
                         "You won the whole game! Please wait and the window will close...",
@@ -248,33 +226,6 @@ public class Screen extends JPanel implements Runnable {
         }
     }
 
-    /*
-     * One spawner for every Enemy type.
-     */
-    public void spawnEnemy() {
-
-        if (spawnFrame >= spawnTime) {
-
-            for (int i = 0; i < enemies.length; i++) {
-
-                if (!enemies[i].inGame) {
-
-                    enemies[i].spawnMob(
-                            Value.mobMonster
-                    );
-
-                    break;
-                }
-            }
-
-            spawnFrame = 0;
-
-        } else {
-
-            spawnFrame++;
-        }
-    }
-
     @Override
     public void run() {
 
@@ -282,19 +233,8 @@ public class Screen extends JPanel implements Runnable {
 
             if (!isFirst && health > 0 && !isWin) {
 
-                room.physic();
-
-                // One spawner instead of three
-                spawnEnemy();
-
-                // One physics loop for all enemies
-                for (int i = 0; i < enemies.length; i++) {
-
-                    if (enemies[i].inGame) {
-
-                        enemies[i].physic();
-                    }
-                }
+                // Facade Pattern - update towers, spawn and move enemies
+                gameFacade.updateGame();
 
             } else {
 
@@ -302,12 +242,13 @@ public class Screen extends JPanel implements Runnable {
 
                     if (winFrame >= winTime) {
 
-                        if (level > maxlevel) {
+                        if (level >= maxlevel) {
 
                             System.exit(0);
 
                         } else {
 
+                            level++;
                             define();
 
                             isWin = false;
