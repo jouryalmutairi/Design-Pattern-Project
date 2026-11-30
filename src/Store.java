@@ -26,10 +26,12 @@ public class Store {
 	public boolean holdsItem = false ;
 	
 	private Room room;
+	private GameStats gameStats; // Observer Pattern - subject
 	private Point mse = new Point(); // mouse position
 	
-	public Store(Room room) {
+	public Store(Room room, GameStats gameStats) {
 		this.room = room;
+		this.gameStats = gameStats;
 		define();
 	}
 	
@@ -61,13 +63,14 @@ public class Store {
 		    	   
 		    	   
 		    	   if(holdsItem) { // marketten kuleyi alabiliyor musun ona bakıyor, alıyosa parandan düşüyor
-		    		        if(Screen.coinage >=buttonPrice[realID]) {
+		    		        if(gameStats.getCoins() >=buttonPrice[realID]) {
 		    		        	for(int y= 0 ;y<room.block.length;y++) {
 		    		        	    for(int x = 0 ;x<room.block[0].length;x++) {
 		    		        	    	 if(room.block[y][x].contains(mse)) {
 		    		        	    		  if(room.block[y][x].groundID != Value.groundRoad && room.block[y][x].airID == Value.airAir) {
-		    		        	    			          room.block[y][x].airID = heldID;
-		    		        	    			          Screen.coinage -= buttonPrice[realID];
+		    		        	    			          if(gameStats.spendCoins(buttonPrice[realID])) {
+		    		        	    			              room.block[y][x].airID = heldID;
+		    		        	    			          }
 		    		        	    			    
 		    		        	    			  
 		    		        	    			  
@@ -129,13 +132,13 @@ public class Store {
 		g.drawImage(Screen.tileset_res[2], buttonCoins.x, buttonCoins.y, buttonCoins.width, buttonCoins.height,null);//coin resmini koyuyor
 		g.setFont(new Font("Corier New", Font.BOLD,14));
 		g.setColor(new Color(255,255,255));
-		g.drawString(""+ Screen.health, buttonHealth.x + buttonHealth.width + iconSpace, buttonHealth.y + iconTextY);//kac canımız kaldığını kalbin yanına yazıyor
+		g.drawString(""+ gameStats.getHealth(), buttonHealth.x + buttonHealth.width + iconSpace, buttonHealth.y + iconTextY);//kac canımız kaldığını kalbin yanına yazıyor
 		
-		g.drawString(""+ Screen.coinage, buttonCoins.x + buttonCoins.width + iconSpace, buttonCoins.y + iconTextY); //kac coin kaldığını coinin yanına yazıyor
+		g.drawString(""+ gameStats.getCoins(), buttonCoins.x + buttonCoins.width + iconSpace, buttonCoins.y + iconTextY); //kac coin kaldığını coinin yanına yazıyor
 		
 		
-		g.drawString("Killed = "+ Screen.killed, 570,460); // killed / show
-		g.drawString("Kills to win = "+ (Screen.killsToWin-Screen.killed), 570,490);
+		g.drawString("Killed = "+ gameStats.getKilled(), 570,460); // killed / show
+		g.drawString("Kills to win = "+ (gameStats.getKillsToWin()-gameStats.getKilled()), 570,490);
 		
 		
 		if(holdsItem) {// store dan elimize aldığımız kule vs. mouseda çiziyor(durmasını sağlıyor)

@@ -6,8 +6,9 @@ import java.io.File;
  * Facade Pattern
  * GameFacade is the single entry point to the game subsystem.
  * The client classes (Screen and KeyHandel) never access Room, Save,
- * Store, the enemies, GameLevelBuilder or EnemyFactory directly.
- * All subsystem objects are private and are only used inside the Facade.
+ * Store, the enemies, GameLevelBuilder, EnemyFactory, GameStats or
+ * GameContext directly. All subsystem objects are private and are only
+ * used inside the Facade.
  */
 public class GameFacade {
 
@@ -19,12 +20,57 @@ public class GameFacade {
     private EnemyFactory enemyFactory = new EnemyFactory();
     private Enemy[] enemies = new Enemy[100];
 
+    // Observer Pattern - subject holding health, coins and kills
+    private GameStats gameStats = new GameStats();
+
+    // State Pattern - context holding the current game state
+    private GameContext gameContext;
+
     private int spawnTime = 1600;
     private int spawnFrame = 0;
 
     public GameFacade() {
-        // Subsystem objects are created when setupGame() is called.
+
+        gameContext = new GameContext(this);
+
+        // Observer Pattern - observers attach themselves to the subject
+        new LevelCompleteObserver(gameStats, gameContext);
+        new GameOverObserver(gameStats, gameContext);
+
+        // Room, Save, Store and enemies are created when setupGame() is called.
     }
+
+    /* ---------- Simplified interface used by the client ---------- */
+
+    // Set up the first level and start playing
+    public void startGame() {
+        setupGame(gameContext.getLevel());
+        gameContext.setState(new PlayingState());
+    }
+
+    // One step of the game loop (depends on the current state)
+    public void updateGame() {
+        gameContext.update();
+    }
+
+    // Draw the current screen (depends on the current state)
+    public void drawGame(Graphics g) {
+        gameContext.draw(g);
+    }
+
+    // Mouse click (depends on the current state)
+    public void handleClick(int mouseButton) {
+        gameContext.handleClick(mouseButton);
+    }
+
+    // Forward the mouse position to the store
+    public void moveMouse(Point point) {
+        if (store != null) {
+            store.setMousePoint(point);
+        }
+    }
+
+    /* ---------- Operations used by the game states ---------- */
 
     // Initialize the game components and the level
     public void setupGame(int levelNumber) {
@@ -32,7 +78,7 @@ public class GameFacade {
         // 1. Create game components
         room = new Room();
         save = new Save();
-        store = new Store(room);
+        store = new Store(room, gameStats);
 
         // 2. Configure the level using Builder
         currentLevel = new GameLevelBuilder()
@@ -55,9 +101,11 @@ public class GameFacade {
                 .build();
 
         // 3. Apply level settings
-        Screen.coinage = currentLevel.getCoins();
-        Screen.health = currentLevel.getHealth();
-        Screen.killsToWin = currentLevel.getKillsToWin();
+        gameStats.setLevelStats(
+                currentLevel.getHealth(),
+                currentLevel.getCoins(),
+                currentLevel.getKillsToWin()
+        );
         spawnTime = currentLevel.getSpawnTime();
         spawnFrame = 0;
 
@@ -68,11 +116,12 @@ public class GameFacade {
         for (int i = 0; i < enemies.length; i++) {
             enemies[i] = enemyFactory.createEnemy(currentLevel.getEnemyType());
             enemies[i].setRoom(room);
+            enemies[i].setGameStats(gameStats);
         }
     }
 
     // Run one update step of the game world
-    public void updateGame() {
+    public void playRound() {
 
         room.physic(enemies);
 
@@ -86,7 +135,7 @@ public class GameFacade {
     }
 
     // Draw the game world: map, towers, enemies and store
-    public void drawGame(Graphics g) {
+    public void drawWorld(Graphics g) {
 
         room.draw(g);
 
@@ -100,17 +149,8 @@ public class GameFacade {
     }
 
     // Forward a mouse click to the store
-    public void handleClick(int mouseButton) {
-        if (store != null) {
-            store.click(mouseButton);
-        }
-    }
-
-    // Forward the mouse position to the store
-    public void moveMouse(Point point) {
-        if (store != null) {
-            store.setMousePoint(point);
-        }
+    public void clickStore(int mouseButton) {
+        store.click(mouseButton);
     }
 
     // One spawner for every enemy type
