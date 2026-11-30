@@ -19,8 +19,15 @@ public boolean hasRight = false;
 public int walkFrame = 0;
 public int walkSpeed;
 
+// The room (map) the enemy walks on, given by GameFacade
+protected Room room;
+
 public Enemy(int walkSpeed) {
     this.walkSpeed = walkSpeed;
+}
+
+public void setRoom(Room room) {
+    this.room = room;
 }
 
 public boolean isDead() {
@@ -44,7 +51,7 @@ public void deleteMob() {
     direction = right;
     mobWalk = 0;
 
-    Screen.room.block[0][0].getMoney(mobID);
+    room.block[0][0].getMoney(mobID);
 
 }
 
@@ -54,13 +61,13 @@ public void looseHealth() {
 
 public void spawnMob(int mobID) {
 
-    for (int y = 0; y < Screen.room.block.length; y++) {
+    for (int y = 0; y < room.block.length; y++) {
 
-        if (Screen.room.block[y][0].groundID == Value.groundRoad) {
+        if (room.block[y][0].groundID == Value.groundRoad) {
 
             setBounds(
-                Screen.room.block[y][0].x,
-                Screen.room.block[y][0].y,
+                room.block[y][0].x,
+                room.block[y][0].y,
                 mobSize,
                 mobSize
             );
@@ -95,7 +102,7 @@ public void physic() {
 
         mobWalk += 1;
 
-        if (mobWalk == Screen.room.blockSize) {
+        if (mobWalk == room.blockSize) {
 
             if (direction == right) {
                 xC += 1;
@@ -116,7 +123,7 @@ public void physic() {
 
             if (!hasUpward) {
                 try {
-                    if (Screen.room.block[yC + 1][xC].groundID == Value.groundRoad) {
+                    if (room.block[yC + 1][xC].groundID == Value.groundRoad) {
                         direction = downward;
                     }
                 } catch (Exception e) {}
@@ -124,7 +131,7 @@ public void physic() {
 
             if (!hasDownward) {
                 try {
-                    if (Screen.room.block[yC - 1][xC].groundID == Value.groundRoad) {
+                    if (room.block[yC - 1][xC].groundID == Value.groundRoad) {
                         direction = upward;
                     }
                 } catch (Exception e) {}
@@ -132,7 +139,7 @@ public void physic() {
 
             if (!hasLeft) {
                 try {
-                    if (Screen.room.block[yC][xC + 1].groundID == Value.groundRoad) {
+                    if (room.block[yC][xC + 1].groundID == Value.groundRoad) {
                         direction = right;
                     }
                 } catch (Exception e) {}
@@ -140,13 +147,13 @@ public void physic() {
 
             if (!hasRight) {
                 try {
-                    if (Screen.room.block[yC][xC - 1].groundID == Value.groundRoad) {
+                    if (room.block[yC][xC - 1].groundID == Value.groundRoad) {
                         direction = left;
                     }
                 } catch (Exception e) {}
             }
 
-            if (Screen.room.block[yC][xC].airID == Value.airblackHole) {
+            if (room.block[yC][xC].airID == Value.airblackHole) {
                 deleteMob();
                 looseHealth();
             }

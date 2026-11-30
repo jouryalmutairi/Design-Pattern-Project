@@ -22,10 +22,10 @@ public class Room {
 		}
 	}
 	
-	public void physic() { // kulelerin oyun alanı içersindeki her yerde çalışmasını sağlıyor
+	public void physic(Enemy[] enemies) { // kulelerin oyun alanı içersindeki her yerde çalışmasını sağlıyor
 		  for(int y = 0; y<block.length;y++) {
 			  for(int x = 0; x<block[0].length;x++) {
-				  block[y][x].physic();
+				  block[y][x].physic(enemies);
 			  }
 		  }
 	}
