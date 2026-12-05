@@ -1,8 +1,13 @@
 import java.awt.*;
 import java.awt.image.*;
-import java.io.*;
 import javax.swing.*;
 
+/*
+ * Screen is the client of GameFacade. It only loads the images,
+ * runs the game loop and paints. All game logic goes through the Facade,
+ * and the current state (playing, won, game over) is handled by the
+ * State pattern inside the game subsystem.
+ */
 public class Screen extends JPanel implements Runnable {
 
     public Thread thread = new Thread(this);
@@ -16,20 +21,9 @@ public class Screen extends JPanel implements Runnable {
 
     public static int myWidth, myHeight;
 
-    public static int coinage = 10;
-    public static int health = 100;
-
-    public static int killed = 0;
-    public static int killsToWin = 0;
-    public static int level = 1;
-    public static int maxlevel = 3;
-
-    public static int winTime = 2000;
-    public static int winFrame = 0;
-
-    public static boolean isFirst = true;
     public static boolean isDebug = false;
-    public static boolean isWin = false;
+
+    private boolean isFirst = true;
 
     // Facade Pattern - the only access point to the game subsystem
     private GameFacade gameFacade = new GameFacade();
@@ -43,20 +37,8 @@ public class Screen extends JPanel implements Runnable {
         thread.start();
     }
 
-    public static void hasWon() {
-
-        if (killed == killsToWin) {
-
-            isWin = true;
-            killed = 0;
-            coinage = 0;
-        }
-    }
-
+    // Load the game images
     public void define() {
-
-        // Facade Pattern - Initialize game components and level
-        gameFacade.setupGame(level);
 
         // Load ground tiles
         for (int i = 0; i < tileset_ground.length; i++) {
@@ -131,99 +113,17 @@ public class Screen extends JPanel implements Runnable {
 
             define();
 
+            // Facade Pattern - set up the first level and start playing
+            gameFacade.startGame();
+
             isFirst = false;
         }
 
-        g.setColor(
-                new Color(70, 70, 70)
-        );
+        g.setColor(new Color(70, 70, 70));
+        g.fillRect(0, 0, getWidth(), getHeight());
 
-        g.fillRect(
-                0,
-                0,
-                getWidth(),
-                getHeight()
-        );
-
-        // Facade Pattern - draw the map, enemies and store
+        // Facade Pattern - the current state decides what is drawn
         gameFacade.drawGame(g);
-
-        // Game over
-        if (health < 1) {
-
-            g.setColor(
-                    new Color(240, 20, 20)
-            );
-
-            g.fillRect(
-                    0,
-                    0,
-                    myWidth,
-                    myHeight
-            );
-
-            g.setColor(
-                    new Color(225, 255, 255)
-            );
-
-            g.setFont(
-                    new Font(
-                            "Courier New",
-                            Font.BOLD,
-                            14
-                    )
-            );
-
-            g.drawString(
-                    "Game Over, Unlucky...:(",
-                    10,
-                    20
-            );
-        }
-
-        // Win screen
-        if (isWin) {
-
-            g.setColor(
-                    new Color(255, 255, 255)
-            );
-
-            g.fillRect(
-                    0,
-                    0,
-                    getWidth(),
-                    getHeight()
-            );
-
-            g.setColor(
-                    new Color(0, 0, 0)
-            );
-
-            g.setFont(
-                    new Font(
-                            "Courier New",
-                            Font.BOLD,
-                            14
-                    )
-            );
-
-            if (level >= maxlevel) {
-
-                g.drawString(
-                        "You won the whole game! Please wait and the window will close...",
-                        10,
-                        20
-                );
-
-            } else {
-
-                g.drawString(
-                        "You won! Congratulations! Please wait for the next level...",
-                        10,
-                        20
-                );
-            }
-        }
     }
 
     @Override
@@ -231,37 +131,8 @@ public class Screen extends JPanel implements Runnable {
 
         while (true) {
 
-            if (!isFirst && health > 0 && !isWin) {
-
-                // Facade Pattern - update towers, spawn and move enemies
-                gameFacade.updateGame();
-
-            } else {
-
-                if (isWin) {
-
-                    if (winFrame >= winTime) {
-
-                        if (level >= maxlevel) {
-
-                            System.exit(0);
-
-                        } else {
-
-                            level++;
-                            define();
-
-                            isWin = false;
-                        }
-
-                        winFrame = 0;
-
-                    } else {
-
-                        winFrame++;
-                    }
-                }
-            }
+            // Facade Pattern - the current state decides what is updated
+            gameFacade.updateGame();
 
             repaint();
 
